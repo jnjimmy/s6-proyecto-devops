@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catálogo de Documentos | Unidad Administrativa</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="cabecera">
+    <div class="contenedor cabecera__fila">
+      <div>
+        <p class="cabecera__etiqueta">Unidad Administrativa</p>
+        <h1>Catálogo de documentos de consulta</h1>
+        <p class="cabecera__texto">Una sola fuente con la versión vigente de cada documento.</p>
+      </div>
+      <div class="estado" id="estado" aria-live="polite">
+        <span class="estado__punto"></span>
+        <div>
+          <strong id="estado-texto">Comprobando servicio…</strong>
+          <small id="estado-detalle">Consultando /health</small>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="contenedor">
+    <section class="resumen" id="resumen">
+      <article class="tarjeta-dato">
+        <span class="tarjeta-dato__valor" id="total-docs">–</span>
+        <span class="tarjeta-dato__nombre">Documentos en catálogo</span>
+      </article>
+      <article class="tarjeta-dato">
+        <span class="tarjeta-dato__valor" id="total-cat">–</span>
+        <span class="tarjeta-dato__nombre">Categorías</span>
+      </article>
+      <article class="tarjeta-dato">
+        <span class="tarjeta-dato__valor" id="version-api">–</span>
+        <span class="tarjeta-dato__nombre">Versión de la API</span>
+      </article>
+    </section>
+
+    <section class="controles">
+      <div class="filtros" id="filtros" role="group" aria-label="Filtrar por categoría">
+        <button class="filtro activo" data-categoria="">Todas</button>
+      </div>
+      <input class="buscador" id="buscador" type="search" placeholder="Buscar por título o código…" aria-label="Buscar documento">
+    </section>
+
+    <p class="mensaje" id="mensaje">Cargando catálogo desde la API…</p>
+
+    <section class="tabla-contenedor">
+      <table class="tabla" id="tabla" hidden>
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Título</th>
+            <th>Categoría</th>
+            <th>Versión</th>
+            <th>Actualizado</th>
+            <th>Área responsable</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody id="tabla-cuerpo"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor">
+      Frontend Nginx (puerto 8080) → API Flask por la red interna de Docker Compose (servicio <code>api</code>, puerto 5000)
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
