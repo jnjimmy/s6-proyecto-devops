@@ -1,0 +1,102 @@
+[
+  {
+    "codigo": "DOC-001",
+    "titulo": "Reglamento interno de funcionamiento",
+    "categoria": "Normativa",
+    "version": "3.0",
+    "fecha_actualizacion": "2026-08-12",
+    "area_responsable": "Dirección de Administración",
+    "estado": "Vigente",
+    "descripcion": "Define la organización de la unidad, sus funciones y las responsabilidades de cada área."
+  },
+  {
+    "codigo": "DOC-002",
+    "titulo": "Política de resguardo de la información",
+    "categoria": "Normativa",
+    "version": "1.4",
+    "fecha_actualizacion": "2026-06-30",
+    "area_responsable": "Unidad de Informática",
+    "estado": "Vigente",
+    "descripcion": "Establece criterios para almacenar, compartir y respaldar documentos institucionales."
+  },
+  {
+    "codigo": "DOC-003",
+    "titulo": "Procedimiento de compras menores",
+    "categoria": "Procedimientos",
+    "version": "2.2",
+    "fecha_actualizacion": "2026-09-05",
+    "area_responsable": "Abastecimiento",
+    "estado": "Vigente",
+    "descripcion": "Describe los pasos para solicitar, aprobar y registrar adquisiciones de bajo monto."
+  },
+  {
+    "codigo": "DOC-004",
+    "titulo": "Procedimiento de archivo y préstamo de expedientes",
+    "categoria": "Procedimientos",
+    "version": "1.1",
+    "fecha_actualizacion": "2026-04-18",
+    "area_responsable": "Oficina de Partes",
+    "estado": "Vigente",
+    "descripcion": "Indica cómo se registran, prestan y devuelven los expedientes físicos y digitales."
+  },
+  {
+    "codigo": "DOC-005",
+    "titulo": "Formulario de solicitud de feriado legal",
+    "categoria": "Formularios",
+    "version": "4.0",
+    "fecha_actualizacion": "2026-10-01",
+    "area_responsable": "Gestión de Personas",
+    "estado": "Vigente",
+    "descripcion": "Formato único para pedir días de vacaciones y registrar la aprobación de la jefatura."
+  },
+  {
+    "codigo": "DOC-006",
+    "titulo": "Formulario de rendición de fondos por rendir",
+    "categoria": "Formularios",
+    "version": "2.0",
+    "fecha_actualizacion": "2026-07-22",
+    "area_responsable": "Finanzas",
+    "estado": "Vigente",
+    "descripcion": "Permite detallar los gastos efectuados con fondos entregados y adjuntar respaldos."
+  },
+  {
+    "codigo": "DOC-007",
+    "titulo": "Instructivo de uso del correo institucional",
+    "categoria": "Instructivos",
+    "version": "1.3",
+    "fecha_actualizacion": "2026-05-09",
+    "area_responsable": "Unidad de Informática",
+    "estado": "Vigente",
+    "descripcion": "Orienta sobre buenas prácticas de envío, firma y clasificación de mensajes."
+  },
+  {
+    "codigo": "DOC-008",
+    "titulo": "Instructivo para digitalizar documentos",
+    "categoria": "Instructivos",
+    "version": "1.0",
+    "fecha_actualizacion": "2026-11-02",
+    "area_responsable": "Oficina de Partes",
+    "estado": "Vigente",
+    "descripcion": "Explica la resolución, el formato y la nomenclatura que deben usarse al escanear."
+  },
+  {
+    "codigo": "DOC-009",
+    "titulo": "Protocolo de atención de público",
+    "categoria": "Protocolos",
+    "version": "2.1",
+    "fecha_actualizacion": "2026-03-14",
+    "area_responsable": "Dirección de Administración",
+    "estado": "Vigente",
+    "descripcion": "Fija los tiempos de respuesta y el trato esperado en la atención presencial y remota."
+  },
+  {
+    "codigo": "DOC-010",
+    "titulo": "Protocolo de continuidad ante cortes de servicio",
+    "categoria": "Protocolos",
+    "version": "1.2",
+    "fecha_actualizacion": "2026-09-27",
+    "area_responsable": "Unidad de Informática",
+    "estado": "En revisión",
+    "descripcion": "Señala qué hacer cuando los sistemas o las carpetas compartidas dejan de estar disponibles."
+  }
+]
