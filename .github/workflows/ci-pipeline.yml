@@ -1,0 +1,166 @@
+# =====================================================================
+#  Pipeline CI/CD del catálogo de documentos
+#  Etapas: checkout -> validación de compose -> build -> test
+#          -> escaneo de seguridad (complementario) -> deploy simulado
+# =====================================================================
+name: CI - Catalogo de documentos
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Permisos mínimos: el pipeline solo necesita leer el repositorio.
+permissions:
+  contents: read
+
+jobs:
+
+  # ------------------------------------------------------------------
+  # 1) Validación de la configuración declarativa
+  # ------------------------------------------------------------------
+  validacion:
+    name: Validar compose.yaml
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Validar sintaxis con docker compose config
+        run: docker compose config --quiet && echo "compose.yaml válido"
+
+      - name: Mostrar configuración resuelta
+        run: docker compose config
+
+  # ------------------------------------------------------------------
+  # 2) Build de las imágenes y pruebas (unitarias + integración)
+  # ------------------------------------------------------------------
+  build-y-test:
+    name: Build y pruebas
+    runs-on: ubuntu-latest
+    needs: validacion
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Preparar variables de entorno
+        run: cp .env.example .env
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias de prueba
+        run: pip install -r api/requirements-dev.txt
+
+      - name: Pruebas unitarias de la API (pytest)
+        run: pytest api/tests -v
+
+      - name: Build de las imágenes frontend y api
+        run: |
+          docker compose build
+          docker image ls | grep s6-documentos
+
+      - name: Levantar servicios y esperar healthchecks
+        run: |
+          docker compose up -d --wait --wait-timeout 120
+          docker compose ps
+
+      - name: Prueba del endpoint /health (a través del frontend)
+        run: |
+          respuesta=$(curl -sf http://localhost:8080/health)
+          echo "$respuesta" | jq .
+          echo "$respuesta" | jq -e '.estado == "ok"'
+
+      - name: Prueba del endpoint /api/documentos
+        run: |
+          respuesta=$(curl -sf http://localhost:8080/api/documentos)
+          echo "$respuesta" | jq '{total, primer_documento: .documentos[0].titulo}'
+          echo "$respuesta" | jq -e '.total >= 1 and (.documentos[0] | has("categoria"))'
+          curl -sf "http://localhost:8080/api/documentos?categoria=Normativa" | jq -e '.documentos | all(.categoria == "Normativa")'
+
+      - name: Prueba de comunicación interna (frontend -> api por nombre de servicio)
+        run: docker compose exec -T frontend wget -qO- http://api:5000/health
+
+      - name: Verificar que la API no está publicada en el anfitrión
+        run: |
+          if curl -s --max-time 3 http://localhost:5000/health; then
+            echo "ERROR: la API quedó expuesta en el puerto 5000"; exit 1
+          else
+            echo "Correcto: el puerto 5000 solo es accesible dentro de la red interna"
+          fi
+
+      - name: Logs de los servicios
+        if: always()
+        run: docker compose logs --no-color
+
+      - name: Detener el entorno
+        if: always()
+        run: docker compose down -v
+
+  # ------------------------------------------------------------------
+  # 3) Escaneo de vulnerabilidades (práctica complementaria DevSecOps)
+  #    Es informativo: no detiene el pipeline.
+  # ------------------------------------------------------------------
+  escaneo-seguridad:
+    name: Escaneo de imágenes (Trivy)
+    runs-on: ubuntu-latest
+    needs: build-y-test
+    continue-on-error: true
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Preparar variables de entorno
+        run: cp .env.example .env
+
+      - name: Build de las imágenes
+        run: docker compose build
+
+      - name: Escanear imagen api
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest \
+            image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 s6-documentos-api:1.0
+
+      - name: Escanear imagen frontend
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest \
+            image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 s6-documentos-frontend:1.0
+
+  # ------------------------------------------------------------------
+  # 4) Deploy simulado: muestra el procedimiento, no publica nada.
+  #    Solo corre con push a main (no en pull requests).
+  # ------------------------------------------------------------------
+  deploy-simulado:
+    name: Deploy simulado
+    runs-on: ubuntu-latest
+    needs: build-y-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Procedimiento de despliegue (simulado)
+        run: |
+          VERSION="1.0.${{ github.run_number }}"
+          echo "== DEPLOY SIMULADO - versión $VERSION (commit ${GITHUB_SHA::7}) =="
+          echo "No se publica en servidores externos. Comandos que se ejecutarían en el equipo destino:"
+          echo "  1. git pull origin main"
+          echo "  2. cp .env.example .env   # y completar valores reales locales"
+          echo "  3. docker compose config --quiet"
+          echo "  4. docker compose up -d --build"
+          echo "  5. docker compose ps        # verificar estado (healthy)"
+          echo "  6. curl -f http://localhost:8080/health"
+          echo "Rollback: git checkout <commit-anterior> && docker compose up -d --build"
+
+      - name: Resumen del deploy
+        run: |
+          {
+            echo "## Deploy simulado completado"
+            echo "- Versión: 1.0.${{ github.run_number }}"
+            echo "- Commit: ${GITHUB_SHA::7}"
+            echo "- Destino: computador local con Docker Desktop (sin publicación externa)"
+            echo "- Comando: \`docker compose up -d --build\`"
+          } >> "$GITHUB_STEP_SUMMARY"
