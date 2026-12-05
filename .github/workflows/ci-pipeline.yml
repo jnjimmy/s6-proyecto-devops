@@ -27,6 +27,11 @@ jobs:
       - name: Checkout del repositorio
         uses: actions/checkout@v4
 
+      # El .env real no está en GitHub; se genera desde el ejemplo
+      # con valores ficticios solo para este entorno simulado.
+      - name: Preparar variables de entorno
+        run: cp .env.example .env
+
       - name: Validar sintaxis con docker compose config
         run: docker compose config --quiet && echo "compose.yaml válido"
 
