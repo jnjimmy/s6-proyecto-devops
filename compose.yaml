@@ -1,0 +1,96 @@
+# =====================================================================
+#  compose.yaml - Catálogo de documentos (frontend Nginx + API Flask)
+#  Define de forma declarativa los servicios, la red interna, los
+#  volúmenes, las variables de entorno, las dependencias, los
+#  healthchecks y las políticas de reinicio del entorno local.
+#
+#  Uso:  cp .env.example .env   ->   docker compose up -d --build
+# =====================================================================
+
+# Nombre fijo del proyecto: los contenedores, la red y el volumen
+# tendrán el mismo prefijo en cualquier computador.
+name: s6-proyecto-devops
+
+services:
+
+  # -------------------------------------------------------------------
+  # Servicio API: entrega el catálogo simulado (/api/documentos) y su
+  # estado (/health). Solo es accesible dentro de la red interna.
+  # -------------------------------------------------------------------
+  api:
+    build:
+      context: ./api                   # Carpeta con el Dockerfile de la API
+    image: s6-documentos-api:1.0       # Nombre y etiqueta de la imagen construida
+    container_name: documentos-api
+    # Variables de entorno: sus valores se leen desde el archivo .env
+    # (no versionado). Las que tienen ":-" usan un valor por defecto.
+    environment:
+      APP_ENV: ${APP_ENV:-desarrollo}
+      API_VERSION: ${API_VERSION:-1.0.0}
+      NOMBRE_UNIDAD: ${NOMBRE_UNIDAD:-Unidad Administrativa}
+      # Valor sensible: es obligatorio y Compose se detiene si falta.
+      API_SECRET_KEY: ${API_SECRET_KEY:?Defina API_SECRET_KEY en el archivo .env}
+      DIR_REGISTROS: /app/registros
+    # "expose" deja el puerto 5000 visible SOLO para otros contenedores
+    # de la red. No se usa "ports", así que la API no queda publicada
+    # en el equipo anfitrión.
+    expose:
+      - "5000"
+    volumes:
+      # Volumen con nombre: conserva el registro de consultas aunque el
+      # contenedor se elimine y se vuelva a crear.
+      - api-registros:/app/registros
+    networks:
+      - red-documentos
+    # Healthcheck: consulta /health desde dentro del propio contenedor
+    # (por eso aquí 127.0.0.1 sí corresponde a la misma API).
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3).status == 200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    # Reinicia el contenedor si se cae, salvo que se detenga a mano.
+    restart: unless-stopped
+
+  # -------------------------------------------------------------------
+  # Servicio frontend: Nginx sirve la interfaz y reenvía /api y /health
+  # al servicio "api" usando su nombre dentro de la red de Compose.
+  # -------------------------------------------------------------------
+  frontend:
+    build:
+      context: ./frontend
+    image: s6-documentos-frontend:1.0
+    container_name: documentos-frontend
+    # Único puerto publicado: 8080 del computador -> 80 del contenedor.
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    volumes:
+      # Montaje de solo lectura (:ro) de la configuración versionada
+      # en config/. Permite ajustar el proxy sin reconstruir la imagen.
+      - ./config/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - red-documentos
+    # El frontend arranca solo cuando la API ya respondió su healthcheck.
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/estado-nginx"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+# Red propia tipo bridge: aísla los servicios del proyecto y permite que
+# se encuentren por nombre (api, frontend) mediante el DNS de Docker.
+networks:
+  red-documentos:
+    name: red-documentos
+    driver: bridge
+
+# Volumen gestionado por Docker para la persistencia de la API.
+volumes:
+  api-registros:
+    name: api-registros
